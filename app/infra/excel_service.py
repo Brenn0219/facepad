@@ -1,31 +1,41 @@
-from openpyxl import load_workbook
-from app.infra.sharepoint_client import SharepointClient
-from app.infra.sqlite_repository import SQLiteRepository
+import os
+import pandas as pd
+import requests
+from app.config import settings
+
 
 class ExcelService:
 
-    def __init__(self):
-        self.repository = SQLiteRepository()
+    def extract_students(self, file_path: str) -> list:
+        df = pd.read_excel(file_path)
 
-    def process_students(self):
-        file_stream = SharepointClient.download_spreadsheet()
-        workbook = load_workbook(file_stream)
-        sheet = workbook.active
+        students = []
 
-        for row in sheet.iter_rows(min_row=2):
-            student_id = row[0].value  
-            name = row[5].value        
-            cpf = row[6].value         
-            photo_url = row[8].value    
+        for _, row in df.iterrows():
+            full_name = row["Nome Completo"]
+            cpf = str(row["CPF"])
+            photo_url = row["Foto"]
 
-            if not student_id:
-                continue
+            photo_path = self._download_photo(photo_url, cpf)
 
-            if self.repository.is_processed(student_id):
-                continue
+            students.append({
+                "full_name": full_name,
+                "cpf": cpf,
+                "photo_path": photo_path
+            })
 
-            print(f"Processando aluno: {name} - {cpf}")
+        return students
 
-            # cadastrar_no_zkbio(name, cpf, photo_url)
+    def _download_photo(self, url: str, cpf: str) -> str:
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
 
-            self.repository.mark_as_processed(student_id)
+        if not os.path.exists(settings.IMG_PATH):
+            os.makedirs(settings.IMG_PATH)
+
+        photo_path = os.path.join(settings.IMG_PATH, f"{cpf}.jpg")
+
+        with open(photo_path, "wb") as file:
+            file.write(response.content)
+
+        return photo_path
