@@ -1,12 +1,15 @@
 import os
-from dotenv import load_dotenv
 
-load_dotenv()
+SHAREPOINT_URL = os.getenv("SHAREPOINT_URL")
+ZKBIO_URL = os.getenv("ZKBIO_URL")
 
-class Settings:
-    SHAREPOINT_EMAIL = os.getenv("SHAREPOINT_EMAIL")
-    SHAREPOINT_PASSWORD = os.getenv("SHAREPOINT_PASSWORD")
-    SHAREPOINT_SPREADSHEET = os.getenv("SHAREPOINT_SPREADSHEET")
-    POLLING_INTERVAL = int(os.getenv("POLLING_INTERVAL", 30))
+SHAREPOINT_USER = os.getenv("SHAREPOINT_USER")
+SHAREPOINT_PASSWORD = os.getenv("SHAREPOINT_PASSWORD")
 
-settings = Settings()
+ZKBIO_USER = os.getenv("ZKBIO_USER")
+ZKBIO_PASSWORD = os.getenv("ZKBIO_PASSWORD")
+
+DOWNLOAD_PATH = os.path.join(os.getcwd(), "downloads")
+IMG_PATH = os.path.join(os.getcwd(), "img")
+
+LOOP_INTERVAL = 300  # segundos (5 minutos)
