@@ -1,4 +1,7 @@
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 SHAREPOINT_URL = os.getenv("SHAREPOINT_URL")
 ZKBIO_URL = os.getenv("ZKBIO_URL")
