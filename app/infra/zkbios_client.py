@@ -46,7 +46,6 @@ class ZKBioClient:
 
         print("✅ Login realizado.")
 
-
     def navigate_to_students(self):
         print("📂 Navegando até menu de alunos...")
 
@@ -94,19 +93,24 @@ class ZKBioClient:
         modal.locator("input[name='name']").fill(first_name)
         modal.locator("input[name='lastName']").fill(last_name)
 
-        photo_path = self.download_photo(student["photo"], cpf)
+        photo_path = student["photo_path"]
 
-        if not photo_path:
+        if not photo_path or not os.path.exists(photo_path):
             print("⛔ Foto não encontrada. Pulando aluno.")
             return
 
         modal.locator("input[type='file']").set_input_files(photo_path)
 
-        self.page.wait_for_timeout(3000)
+        self.page.wait_for_selector()
 
-        modal.locator("button:has-text('Save')").first.click()
+        save_button = modal.locator("button.button-form", has_text="Save and New")
+        save_button.click()
 
-        self.page.wait_for_timeout(2000)
+        print("💾 Salvando aluno...")
+
+        self.page.wait_for_function(
+            "() => document.querySelector('#pers_pin_register_id').value === ''"
+        )
 
         if modal.locator("text=The object already exists.").count() > 0:
             print("⚠️ Aluno já cadastrado.")
@@ -115,7 +119,7 @@ class ZKBioClient:
         self.repository.save(student["full_name"], cpf)
         print("✅ Aluno cadastrado com sucesso.")
 
-        self._cleanup_photo(photo_path)
+        self._cleanup_photo(cpf)
 
     def _ensure_modal(self):
 
