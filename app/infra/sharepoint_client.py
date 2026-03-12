@@ -16,10 +16,8 @@ class SharepointClient:
         self.page.click('input[type="submit"]')
 
     def download_excel(self):
-
-        # Se sessão expirou, reloga
         if "Authenticate.aspx" in self.page.url:
-            print("Sessão expirada. Autenticando novamente...")
+            print("Session expired. Re-authenticating...")
             self.login()
 
         self.page.wait_for_load_state("networkidle")
@@ -27,7 +25,7 @@ class SharepointClient:
         print("Solicitando arquivo Excel...")
 
         with self.page.expect_download() as download_info:
-            self.page.goto(settings.SHAREPOINT_URL)
+            self.page.goto(settings.SHAREPOINT_URL, wait_until="commit")
 
         download = download_info.value
 
