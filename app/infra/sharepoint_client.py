@@ -15,6 +15,12 @@ class SharepointClient:
         self.page.fill('input[type="password"]', settings.SHAREPOINT_PASSWORD)
         self.page.click('input[type="submit"]')
 
+        try:
+            self.page.wait_for_selector("#idSIButton9", timeout=5000)
+            self.page.click("#idSIButton9")
+        except:
+            pass
+
     def download_excel(self):
         if "Authenticate.aspx" in self.page.url:
             print("Session expired. Re-authenticating...")
