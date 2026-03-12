@@ -11,7 +11,7 @@ class BrowserClient:
         if not os.path.exists(settings.DOWNLOAD_PATH):
             os.makedirs(settings.DOWNLOAD_PATH)
 
-        self.context = self.browser.new_context(accept_downloads=True)
+        self.context = self.browser.new_context(accept_downloads=True, ignore_https_errors=True)
         self.page = self.context.new_page()
         self.page.set_default_timeout(60000)
 
