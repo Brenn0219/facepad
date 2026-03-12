@@ -74,14 +74,19 @@ class ZKBioClient:
         self.page.wait_for_timeout(2000)
 
     def import_student(self, student):
+        cpf = student["cpf"]
+        photo_path = student["photo_path"]
+
+        if self.repository.exists(cpf):
+            print(f"⚠️ CPF {cpf} já existe no banco.")
+            self._cleanup_photo(cpf)
+            return
+
         modal = self._ensure_modal()
 
         name_parts = student["full_name"].split()
-
         first_name = name_parts[0]
         last_name = " ".join(name_parts[1:]) if len(name_parts) > 1 else ""
-
-        cpf = student["cpf"]
 
         print(f"👤 Cadastrando aluno: {student['full_name']}")
 
@@ -93,30 +98,29 @@ class ZKBioClient:
         modal.locator("input[name='name']").fill(first_name)
         modal.locator("input[name='lastName']").fill(last_name)
 
-        photo_path = student["photo_path"]
-
         if not photo_path or not os.path.exists(photo_path):
-            print("⛔ Foto não encontrada. Pulando aluno.")
+            print("⛔ Foto não encontrada.")
             return
 
         modal.locator("input[type='file']").set_input_files(photo_path)
 
-        self.page.wait_for_selector()
-
-        save_button = modal.locator("button.button-form", has_text="Save and New")
+        save_button = modal.locator("button:has-text('Save and New')")
         save_button.click()
 
         print("💾 Salvando aluno...")
 
-        self.page.wait_for_function(
-            "() => document.querySelector('#pers_pin_register_id').value === ''"
-        )
+        self.page.wait_for_timeout(2000)
 
         if modal.locator("text=The object already exists.").count() > 0:
-            print("⚠️ Aluno já cadastrado.")
+            print("⚠️ Aluno já cadastrado no ZKBio.")
+
+            self.repository.save(student["full_name"], cpf)
+
+            self._cleanup_photo(cpf)
             return
 
         self.repository.save(student["full_name"], cpf)
+
         print("✅ Aluno cadastrado com sucesso.")
 
         self._cleanup_photo(cpf)
@@ -143,11 +147,20 @@ class ZKBioClient:
 
         return modal
 
-    def _cleanup_photo(self, path):
-        if os.path.exists(path):
-            try:
-                os.remove(path)
-                print("🗑️ Foto temporária removida.")
-            except PermissionError:
-                time.sleep(2)
-                os.remove(path)
+    def _cleanup_photo(self, cpf: str):
+
+        photo_path = os.path.join(self.photos_dir, f"{cpf}.jpg")
+
+        if not os.path.exists(photo_path):
+            return
+
+        try:
+            os.remove(photo_path)
+            print(f"🗑️ Foto removida: {cpf}.jpg")
+
+        except PermissionError:
+            time.sleep(2)
+
+            if os.path.exists(photo_path):
+                os.remove(photo_path)
+                print(f"🗑️ Foto removida após retry: {cpf}.jpg")
