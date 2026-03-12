@@ -1,22 +1,32 @@
 import os
 import pandas as pd
-import requests
-from app.config import settings
-
 
 class ExcelService:
 
+    def __init__(self, context):
+        self.context = context
+
+        self.base_dir = os.getcwd()
+        self.photos_dir = os.path.join(self.base_dir, "img")
+
+        os.makedirs(self.photos_dir, exist_ok=True)
+
     def extract_students(self, file_path: str) -> list:
+
         df = pd.read_excel(file_path)
 
         students = []
 
         for _, row in df.iterrows():
+
             full_name = row["Nome Completo"]
             cpf = str(row["CPF"])
             photo_url = row["Foto"]
 
             photo_path = self._download_photo(photo_url, cpf)
+
+            if not photo_path:
+                continue
 
             students.append({
                 "full_name": full_name,
@@ -26,16 +36,33 @@ class ExcelService:
 
         return students
 
-    def _download_photo(self, url: str, cpf: str) -> str:
-        response = requests.get(url, timeout=30)
-        response.raise_for_status()
 
-        if not os.path.exists(settings.IMG_PATH):
-            os.makedirs(settings.IMG_PATH)
+    def _download_photo(self, url, cpf):
 
-        photo_path = os.path.join(settings.IMG_PATH, f"{cpf}.jpg")
+        if not url or str(url).strip() == "":
+            print("⚠️ URL da foto vazia.")
+            return None
 
-        with open(photo_path, "wb") as file:
-            file.write(response.content)
+        try:
+            response = self.context.request.get(url)
 
-        return photo_path
+            if response.status in [403, 404]:
+                print(f"⛔ Foto indisponível ({response.status}) para CPF {cpf}. Pulando aluno.")
+                return None
+
+            if response.status != 200:
+                print(f"❌ Erro inesperado ao acessar foto ({response.status}).")
+                return None
+
+            path = os.path.join(self.photos_dir, f"{cpf}.jpg")
+
+            with open(path, "wb") as f:
+                f.write(response.body())
+
+            print(f"📸 Foto baixada: {cpf}.jpg")
+
+            return path
+
+        except Exception as e:
+            print(f"❌ Erro ao baixar foto: {e}")
+            return None
