@@ -30,10 +30,13 @@ class SharepointClient:
 
         print("Solicitando arquivo Excel...")
 
-        with self.page.expect_download() as download_info:
+        try:
             self.page.goto(settings.SHAREPOINT_URL, wait_until="commit")
+        except Exception as e:
+            if "Download is starting" not in str(e):
+                raise
 
-        download = download_info.value
+        download = self.page.wait_for_event("download")
 
         file_path = os.path.join(
             settings.DOWNLOAD_PATH,
