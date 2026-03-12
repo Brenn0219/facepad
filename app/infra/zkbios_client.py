@@ -8,8 +8,9 @@ from app.config import settings
 
 class ZKBioClient:
 
-    def __init__(self, context):
+    def __init__(self, context, repository):
         self.context = context
+        self.repository = repository
         self.page = None
         
         self.url = settings.ZKBIO_URL
@@ -96,7 +97,6 @@ class ZKBioClient:
         photo_path = self.download_photo(student["photo"], cpf)
 
         if not photo_path:
-            self.repository.save(student["full_name"], cpf)
             print("⛔ Foto não encontrada. Pulando aluno.")
             return
 
@@ -112,6 +112,7 @@ class ZKBioClient:
             print("⚠️ Aluno já cadastrado.")
             return
 
+        self.repository.save(student["full_name"], cpf)
         print("✅ Aluno cadastrado com sucesso.")
 
         self._cleanup_photo(photo_path)
@@ -139,8 +140,6 @@ class ZKBioClient:
         return modal
 
     def _cleanup_photo(self, path):
-        """Remove foto temporária."""
-
         if os.path.exists(path):
             try:
                 os.remove(path)

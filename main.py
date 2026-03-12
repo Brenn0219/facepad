@@ -16,9 +16,9 @@ class Application:
         self.sharepoint_page = self.browser.context.new_page()
 
         self.sharepoint = SharepointClient(self.sharepoint_page)
-        self.zkbio = ZKBioClient(self.browser.context)
-        self.excel_service = ExcelService(self.browser.context)
         self.repository = StudentRepository()
+        self.zkbio = ZKBioClient(self.browser.context,self.repository)
+        self.excel_service = ExcelService(self.browser.context, self.repository)
 
     def start(self):
         print("Inicializando Automação...")
@@ -58,6 +58,8 @@ class Application:
 
                 except Exception as error:
                     print(f"Erro ao importar aluno {student['cpf']}: {error}")
+
+        
 
         print("Processo finalizado.")
 

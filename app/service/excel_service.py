@@ -3,8 +3,9 @@ import pandas as pd
 
 class ExcelService:
 
-    def __init__(self, context):
+    def __init__(self, context, repository):
         self.context = context
+        self.repository = repository
 
         self.base_dir = os.getcwd()
         self.photos_dir = os.path.join(self.base_dir, "img")
@@ -26,6 +27,10 @@ class ExcelService:
             photo_path = self._download_photo(photo_url, cpf)
 
             if not photo_path:
+                continue
+
+            if self.repository.exists(cpf):
+                print(f"⏭️ CPF {cpf} já processado. Ignorando.")
                 continue
 
             students.append({
