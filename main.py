@@ -8,6 +8,8 @@ from app.service.excel_service import ExcelService
 from app.infra.zkbios_client import ZKBioClient
 from app.repository.sqlite_repository import StudentRepository
 
+LOOP_INTERVAL = 300
+
 class Application:
 
     def __init__(self):
@@ -21,8 +23,6 @@ class Application:
         self.excel_service = ExcelService(self.browser.context, self.repository)
 
     def start(self):
-        print("Inicializando Automação...")
-
         print("Realizando login no SharePoint...")
         self.sharepoint.login()
 
@@ -59,10 +59,21 @@ class Application:
                 except Exception as error:
                     print(f"Erro ao importar aluno {student['cpf']}: {error}")
 
-        
-
         print("Processo finalizado.")
+    
+    def run(self):
+        while True:
+            print("🚀 Iniciando ciclo da automação...")
+
+            try:
+                self.start()
+
+            except Exception as error:
+                print(f"❌ Erro no ciclo: {error}")
+
+            print("⏳ Aguardando 5 minutos para próximo ciclo...")
+            time.sleep(LOOP_INTERVAL)
 
 if __name__ == "__main__":
     app = Application()
-    app.start()
+    app.run()
